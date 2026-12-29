@@ -22,7 +22,7 @@ jobs:
       - name: Ping math-trainer
         run: |
           for i in 1 2 3; do
-            code=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 120 https://math-trainer-1i2o.onrender.com/api/ping || echo 000)
+            code=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 120 https://matematyka-by.onrender.com/api/ping || echo 000)
             echo "attempt $i: HTTP $code"
             if [ "$code" = "200" ]; then exit 0; fi
             sleep 15
