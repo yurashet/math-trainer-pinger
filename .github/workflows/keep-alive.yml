@@ -19,15 +19,30 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Ping math-trainer
+      - name: Ping both domains (new app + old redirect)
         run: |
-          for i in 1 2 3; do
-            code=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 120 https://matematyka-by.onrender.com/api/ping || echo 000)
-            echo "attempt $i: HTTP $code"
-            if [ "$code" = "200" ]; then exit 0; fi
-            sleep 15
-          done
-          echo "trainer did not respond with 200"; exit 1
+          set -u
+          fail=0
+          check() {
+            name="$1"; url="$2"; expect="$3"
+            for i in 1 2 3; do
+              body=$(mktemp)
+              code=$(curl -sS -o "$body" -w "%{http_code}" --max-time 120 "$url" || echo 000)
+              echo "$name attempt $i: HTTP $code"
+              if [ "$code" = "200" ]; then
+                if [ -n "$expect" ] && ! grep -q "$expect" "$body"; then
+                  echo "$name: 200, але няма чаканага '$expect'"
+                else
+                  rm -f "$body"; return 0
+                fi
+              fi
+              rm -f "$body"; sleep 15
+            done
+            echo "$name FAILED"; return 1
+          }
+          check "matematyka-by" "https://matematyka-by.onrender.com/api/ping" "" || fail=1
+          check "math-trainer-1i2o (redirect)" "https://math-trainer-1i2o.onrender.com/" "matematyka-by.onrender.com" || fail=1
+          exit $fail
 
       - name: Daily activity commit (prevents 60-day schedule disable)
         run: |
